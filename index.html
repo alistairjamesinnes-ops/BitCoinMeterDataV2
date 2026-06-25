@@ -1,0 +1,804 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MEA Revenue Protection Intelligence Cockpit V2</title>
+  <meta name="description" content="Synthetic MEA meter-data-first revenue protection cockpit for crypto mining theft detection.">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+  <style>
+    :root {
+      --ink: #17202a;
+      --muted: #657387;
+      --soft: #f4f7fb;
+      --paper: #ffffff;
+      --line: #d9e1ea;
+      --navy: #12344d;
+      --teal: #0f8f83;
+      --blue: #1d67c6;
+      --amber: #e5a900;
+      --coral: #d95f4c;
+      --green: #217a56;
+      --violet: #5b5fc7;
+      --shadow: 0 18px 42px rgba(21, 32, 43, 0.11);
+      --radius: 8px;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: var(--soft); color: var(--ink); font-family: Aptos, Inter, "Segoe UI", Arial, sans-serif; }
+    body { line-height: 1.42; }
+    button, select { font: inherit; }
+    button { cursor: pointer; }
+    [hidden] { display: none !important; }
+    .appbar {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 12px 22px;
+      background: rgba(255,255,255,0.95);
+      border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(14px);
+    }
+    .brand { display: flex; gap: 12px; align-items: center; min-width: 270px; }
+    .mark {
+      width: 32px;
+      height: 32px;
+      border-radius: 7px;
+      background:
+        linear-gradient(135deg, rgba(255,255,255,0.72), rgba(255,255,255,0) 42%),
+        conic-gradient(from 140deg, var(--amber), var(--teal), var(--blue), var(--coral), var(--amber));
+      box-shadow: inset 0 0 0 3px #fff, 0 8px 16px rgba(18,52,77,0.18);
+    }
+    .brand strong { display: block; color: var(--navy); font-size: 15px; letter-spacing: 0; }
+    .brand span { color: var(--muted); font-size: 12px; font-weight: 700; }
+    .nav-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .chip, .tab, .ghost {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #fff;
+      color: var(--muted);
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .chip.dark { color: #fff; background: var(--navy); border-color: var(--navy); }
+    .shell { width: min(1520px, 100%); margin: 0 auto; padding: 18px; }
+    .command-strip {
+      display: grid;
+      grid-template-columns: minmax(360px, 1fr) repeat(4, minmax(150px, 0.45fr));
+      gap: 12px;
+      align-items: stretch;
+      margin-bottom: 14px;
+    }
+    .mission, .kpi, .panel, .queue-item, .evidence, .architecture-step, .mini-card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: 0 8px 20px rgba(21,32,43,0.05);
+    }
+    .mission {
+      padding: 16px 18px;
+      display: grid;
+      gap: 7px;
+      align-content: center;
+      min-height: 112px;
+    }
+    .kicker {
+      color: var(--blue);
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    h1, h2, h3, p { margin: 0; }
+    h1 { color: var(--navy); font-size: 27px; line-height: 1.08; letter-spacing: 0; }
+    h2 { color: var(--navy); font-size: 18px; line-height: 1.15; letter-spacing: 0; }
+    h3 { color: var(--navy); font-size: 14px; line-height: 1.2; letter-spacing: 0; }
+    p { color: var(--muted); }
+    .mission p { max-width: 850px; font-size: 14px; color: #465669; }
+    .kpi {
+      padding: 14px;
+      display: grid;
+      gap: 4px;
+      align-content: center;
+      min-height: 112px;
+    }
+    .kpi strong { font-size: 29px; line-height: 1; color: var(--navy); }
+    .kpi span { font-size: 11px; text-transform: uppercase; color: var(--muted); font-weight: 900; }
+    .kpi small { color: var(--muted); font-size: 12px; }
+    .decision-band {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr 0.9fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .decision {
+      border: 1px solid #f2d08e;
+      border-radius: var(--radius);
+      background: #fff8e7;
+      padding: 13px 15px;
+      display: grid;
+      gap: 6px;
+    }
+    .decision strong { color: #674500; }
+    .decision span { color: #775800; font-size: 13px; }
+    .workspace {
+      display: grid;
+      grid-template-columns: 370px minmax(470px, 1fr) 420px;
+      gap: 14px;
+      align-items: start;
+    }
+    .panel { padding: 15px; }
+    .panel-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .panel-head p { margin-top: 4px; font-size: 13px; }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab { border-radius: 7px; padding: 8px 10px; }
+    .tab.active { color: #fff; background: var(--navy); border-color: var(--navy); }
+    .queue { display: grid; gap: 9px; max-height: 818px; overflow: auto; padding-right: 3px; }
+    .queue-item {
+      width: 100%;
+      text-align: left;
+      display: grid;
+      gap: 8px;
+      padding: 12px;
+      color: var(--ink);
+    }
+    .queue-item.active { border-color: var(--blue); box-shadow: 0 0 0 2px rgba(29,103,198,0.14); background: #f8fbff; }
+    .queue-line { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+    .queue-title strong { display: block; color: var(--navy); font-size: 14px; }
+    .queue-title small { color: var(--muted); font-size: 12px; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 900;
+      white-space: nowrap;
+      background: #fff;
+      color: var(--muted);
+    }
+    .badge.p1 { color: #962b1f; background: #fff0ec; border-color: #ffcfc3; }
+    .badge.p2 { color: #805a00; background: #fff7dc; border-color: #ffe29d; }
+    .badge.watch { color: #0a604f; background: #e8f8f5; border-color: #bce9df; }
+    .badge.oracle { color: #4338a3; background: #f0f0ff; border-color: #d8d7ff; }
+    .queue-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .queue-metrics span {
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 7px;
+      color: var(--muted);
+      font-size: 11px;
+      background: #fbfcfe;
+    }
+    .queue-metrics b { display: block; color: var(--navy); font-size: 14px; }
+    #map {
+      min-height: 520px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: #e9eef3;
+    }
+    .map-fallback {
+      min-height: 520px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      display: grid;
+      place-items: center;
+      padding: 22px;
+      background: #edf3f8;
+      color: var(--muted);
+      text-align: center;
+    }
+    .pin {
+      border-radius: 50%;
+      border: 3px solid #fff;
+      box-shadow: 0 6px 16px rgba(23,32,42,0.28);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 900;
+    }
+    .pin.p1 { background: var(--coral); }
+    .pin.p2 { background: var(--amber); color: #4c3600; }
+    .pin.watch { background: var(--teal); }
+    .leaflet-popup-content { margin: 12px 14px; min-width: 250px; }
+    .popup-title { color: var(--navy); font-weight: 900; margin-bottom: 6px; }
+    .popup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 12px; color: var(--muted); font-size: 12px; }
+    .popup-grid b { display: block; color: var(--ink); font-size: 11px; text-transform: uppercase; }
+    .map-under {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .mini-card { padding: 12px; min-height: 170px; }
+    .mini-card p { font-size: 13px; margin-top: 5px; }
+    .legend { display: flex; gap: 12px; flex-wrap: wrap; color: var(--muted); font-size: 12px; margin-top: 9px; }
+    .legend span { display: inline-flex; gap: 6px; align-items: center; }
+    .dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); display: inline-block; }
+    .dot.p1 { background: var(--coral); }
+    .dot.p2 { background: var(--amber); }
+    .dot.watch { background: var(--teal); }
+    .context-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .fact {
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: #fbfcfe;
+      padding: 10px;
+      min-height: 74px;
+    }
+    .fact strong { display: block; color: var(--navy); font-size: 19px; line-height: 1; margin-bottom: 5px; }
+    .fact span { color: var(--muted); font-size: 11px; font-weight: 900; text-transform: uppercase; }
+    .evidence-stack { display: grid; gap: 9px; }
+    .evidence { padding: 11px; display: grid; gap: 4px; }
+    .evidence strong { color: var(--navy); font-size: 13px; }
+    .evidence span { color: var(--muted); font-size: 13px; }
+    .action-box {
+      border-radius: var(--radius);
+      border: 1px solid #b7e1d7;
+      background: #ecfbf7;
+      color: #0d5e4f;
+      padding: 12px;
+      display: grid;
+      gap: 4px;
+      margin-top: 12px;
+    }
+    .action-box strong { font-size: 14px; }
+    .action-box span { font-size: 13px; }
+    .svg-wrap {
+      width: 100%;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: #fbfcfe;
+      margin-top: 10px;
+    }
+    .chart-svg text { font-family: Aptos, Inter, "Segoe UI", Arial, sans-serif; fill: var(--muted); font-size: 11px; }
+    .graph-node text { fill: var(--navy); font-weight: 800; font-size: 10px; text-anchor: middle; }
+    .graph-node circle { stroke: #fff; stroke-width: 4; filter: drop-shadow(0 4px 8px rgba(23,32,42,0.18)); }
+    .below {
+      display: grid;
+      grid-template-columns: 0.95fr 1.05fr;
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .architecture {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .architecture-step {
+      padding: 13px;
+      display: grid;
+      gap: 9px;
+      min-height: 206px;
+      align-content: start;
+    }
+    .architecture-step h3 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .tag-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tag {
+      display: inline-flex;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #fff;
+      padding: 4px 7px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .architecture-step p { font-size: 13px; }
+    .table-panel { margin-top: 14px; }
+    .table-wrap { overflow: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1040px;
+      font-size: 13px;
+    }
+    th, td {
+      border-bottom: 1px solid var(--line);
+      padding: 10px 9px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { color: var(--muted); font-size: 11px; font-weight: 900; text-transform: uppercase; }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover td { background: #f8fafc; }
+    .priority-cell { font-weight: 900; }
+    .priority-cell.p1 { color: #962b1f; }
+    .priority-cell.p2 { color: #805a00; }
+    .priority-cell.watch { color: #0a604f; }
+    .source-footer {
+      width: min(1520px, calc(100% - 36px));
+      margin: 14px auto 24px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+      padding: 13px 15px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .source-footer a { color: var(--blue); text-decoration: none; font-weight: 800; }
+    .source-footer small { flex-basis: 100%; color: #7b8794; }
+    @media (max-width: 1280px) {
+      .command-strip, .decision-band, .workspace, .below, .architecture, .map-under { grid-template-columns: 1fr; }
+      .queue { max-height: none; }
+      .appbar { position: static; align-items: flex-start; flex-direction: column; }
+      #map, .map-fallback { min-height: 460px; }
+      h1 { font-size: 24px; }
+    }
+    @media (max-width: 680px) {
+      .shell { padding: 12px; }
+      .context-grid, .queue-metrics { grid-template-columns: 1fr; }
+      #map, .map-fallback { min-height: 390px; }
+      .nav-actions { justify-content: flex-start; }
+      .brand { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header class="appbar">
+    <div class="brand">
+      <span class="mark"></span>
+      <div>
+        <strong>MEA Revenue Protection Intelligence Cockpit</strong>
+        <span>Meter-data-led theft detection | Bangkok, Nonthaburi, Samut Prakan</span>
+      </div>
+    </div>
+    <div class="nav-actions">
+      <a class="chip dark" href="#queue">This week's inspections</a>
+      <a class="chip" href="#architecture">Oracle architecture</a>
+      <span class="chip">Synthetic executive demo</span>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="command-strip">
+      <div class="mission">
+        <div class="kicker">CIO view</div>
+        <h1>Turn existing meter-to-cash data into an intelligence-led revenue protection workflow.</h1>
+        <p>The product is not a dashboard. It is a ranked investigation queue with evidence packs, field actions, recovery value, customer fairness checks, and transformer safety context.</p>
+      </div>
+      <div class="kpi"><strong>THB 25.2M</strong><span>Annual value at risk</span><small>Modeled from synthetic AMI-to-bill gaps.</small></div>
+      <div class="kpi"><strong>3</strong><span>Inspect this week</span><small>Priority 1 cases with high confidence.</small></div>
+      <div class="kpi"><strong>88%</strong><span>P1 evidence confidence</span><small>Meter, billing, peer, tamper, feeder agreement.</small></div>
+      <div class="kpi"><strong>2.6x</strong><span>Median P1 AMI gap</span><small>Interval energy versus billed register.</small></div>
+    </section>
+
+    <section class="decision-band">
+      <div class="decision">
+        <strong>Recommended operating decision</strong>
+        <span>Dispatch crews to SP-KLT-1842, SP-BNA-7720, and SP-PKW-3304 first. Use transformer data for safety scheduling, not as the first theft trigger.</span>
+      </div>
+      <div class="decision">
+        <strong>Executive promise</strong>
+        <span>Leverage what MEA already owns: AMI, Oracle Utilities MDMS, CIS and billing, GIS, outage, feeder balance, and work-order outcomes.</span>
+      </div>
+      <div class="decision">
+        <strong>Guardrail</strong>
+        <span>Watchlist cases stay out of the field queue until the evidence pack crosses confidence and fairness thresholds.</span>
+      </div>
+    </section>
+
+    <section class="workspace" id="queue">
+      <aside class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Investigation queue</h2>
+            <p>Ranked by recoverable value, meter evidence, and confidence.</p>
+          </div>
+        </div>
+        <div class="tabs" aria-label="Priority filters">
+          <button class="tab active" data-filter="all">All</button>
+          <button class="tab" data-filter="P1">P1</button>
+          <button class="tab" data-filter="P2">P2</button>
+          <button class="tab" data-filter="Watch">Watch</button>
+        </div>
+        <div id="caseQueue" class="queue" style="margin-top: 12px;"></div>
+      </aside>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Spatial operating picture</h2>
+            <p>Map is used to coordinate field action and compare nearby evidence, not to replace meter detection.</p>
+          </div>
+          <span class="badge p1" id="mapBadge">P1</span>
+        </div>
+        <div id="map"></div>
+        <div id="mapFallback" class="map-fallback" hidden>Map assets are unavailable. Open with an internet connection to load Leaflet and OpenStreetMap tiles.</div>
+        <div class="legend">
+          <span><i class="dot p1"></i>P1 dispatch</span>
+          <span><i class="dot p2"></i>P2 review</span>
+          <span><i class="dot watch"></i>Watchlist</span>
+        </div>
+        <div class="map-under">
+          <div class="mini-card">
+            <h3>District exposure</h3>
+            <div id="districtBars" class="svg-wrap"></div>
+          </div>
+          <div class="mini-card">
+            <h3>Evidence mix</h3>
+            <p id="evidenceMixText"></p>
+            <div id="evidenceMix" class="svg-wrap"></div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 id="caseTitle">Case file</h2>
+            <p id="caseSubtitle"></p>
+          </div>
+          <span class="badge p1" id="casePriority">P1</span>
+        </div>
+        <div class="context-grid" id="caseFacts"></div>
+        <div class="svg-wrap" id="loadProfile"></div>
+        <div class="evidence-stack" id="evidenceStack" style="margin-top: 12px;"></div>
+        <div class="action-box">
+          <strong id="caseAction">Dispatch inspection</strong>
+          <span id="caseNote"></span>
+        </div>
+      </aside>
+    </section>
+
+    <section class="below">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Graph context</h2>
+            <p>The selected case is connected to customer, meter, premise, feeder, transformer, peer group, and field outcome entities.</p>
+          </div>
+          <span class="badge oracle">Oracle Graph</span>
+        </div>
+        <div id="graphView" class="svg-wrap"></div>
+      </div>
+
+      <div class="panel" id="architecture">
+        <div class="panel-head">
+          <div>
+            <h2>Oracle-enabled intelligence layer</h2>
+            <p>Position this as leveraging MEA's data estate, not installing a new OT-first platform.</p>
+          </div>
+          <span class="badge oracle">Thailand-controlled deployment</span>
+        </div>
+        <div class="architecture">
+          <div class="architecture-step">
+            <h3>Data MEA already owns <span class="badge">1</span></h3>
+            <p>AMI reads, Oracle Utilities MDMS, CIS billing, GIS, outages, meter events, feeder balance, and work orders.</p>
+            <div class="tag-row"><span class="tag">MDMS</span><span class="tag">CIS</span><span class="tag">GIS</span><span class="tag">AMI</span></div>
+          </div>
+          <div class="architecture-step">
+            <h3>Intelligence processing <span class="badge">2</span></h3>
+            <p>Exadata and Oracle Database score accounts using interval profiles, register reconciliation, peer cohorts, and tamper sequences.</p>
+            <div class="tag-row"><span class="tag">Exadata</span><span class="tag">ML</span><span class="tag">Rules</span></div>
+          </div>
+          <div class="architecture-step">
+            <h3>Spatial and graph evidence <span class="badge">3</span></h3>
+            <p>Oracle Spatial and Graph connect customers, meters, premises, transformers, feeders, crews, and repeat-event patterns.</p>
+            <div class="tag-row"><span class="tag">Spatial</span><span class="tag">Graph</span><span class="tag">Network model</span></div>
+          </div>
+          <div class="architecture-step">
+            <h3>Field workflow and learning <span class="badge">4</span></h3>
+            <p>Prioritized inspections feed outcomes back into the model, improving false-positive control and recovery productivity.</p>
+            <div class="tag-row"><span class="tag">Work orders</span><span class="tag">Case packs</span><span class="tag">Private cloud</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel table-panel">
+      <div class="panel-head">
+        <div>
+          <h2>Evidence-backed case roster</h2>
+          <p>Every row is a synthetic service point with enough evidence for an executive discussion.</p>
+        </div>
+        <span class="badge">12 displayed cases</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Service point</th><th>District</th><th>Priority</th><th>Recovery</th><th>Confidence</th><th>Meter evidence</th><th>Transformer context</th><th>Action</th></tr>
+          </thead>
+          <tbody id="caseTable"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="source-footer">
+    <strong>Public context sources:</strong>
+    <a href="https://www.mea.or.th/">MEA public website</a>
+    <a href="https://en.wikipedia.org/wiki/Metropolitan_Electricity_Authority">MEA service area context</a>
+    <a href="https://arxiv.org/abs/2411.06649">Smart-meter theft analytics research</a>
+    <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>
+    <small>All service points, risk scores, revenue values, load profiles, and operating recommendations are synthetic demo values created for CIO discussion design, not MEA operating data.</small>
+  </footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script>
+    const cases = [{"id":"SP-KLT-1842","label":"Khlong Toei shop-house cluster","district":"Khlong Toei","lat":13.7147,"lng":100.571,"priority":"P1","risk":97,"confidence":94,"recovery":4.1,"annualGwh":1.02,"serviceClass":"Commercial LV","pattern":"Meter bypass","action":"Dispatch inspection","feeder":"MEA-FDR-KT-07","transformer":"TX-KT-331","feederLoss":14.8,"transformerLoad":91,"billGap":68,"peerDelta":284,"tamper":"Cover open plus reverse energy","customerSignal":"Unchanged tariff and no contract-capacity request","note":"Strongest evidence is meter-to-bill divergence. Transformer heat supports urgency.","actual":[46,45,47,48,48,47,46,45,47,49,50,49,48,48,47,48,49,50,49,48,48,47,46,47],"billed":[13,12,12,13,12,12,13,13,12,12,13,12,12,13,13,12,12,13,12,12,13,12,12,13]},{"id":"SP-BNA-7720","label":"Bang Na warehouse row","district":"Bang Na","lat":13.6688,"lng":100.609,"priority":"P1","risk":93,"confidence":91,"recovery":3.4,"annualGwh":0.88,"serviceClass":"Warehouse LV","pattern":"Unregistered mining load","action":"Dispatch inspection","feeder":"MEA-FDR-BN-12","transformer":"TX-BN-088","feederLoss":12.7,"transformerLoad":87,"billGap":62,"peerDelta":231,"tamper":"Neutral disturbance sequence","customerSignal":"Night load not aligned to declared business activity","note":"Always-on baseload is the primary signal. Operations can use transformer load to schedule safely.","actual":[39,38,38,39,40,39,39,38,39,40,40,41,40,39,39,39,40,41,40,40,39,38,39,39],"billed":[14,13,14,13,13,14,13,13,14,13,13,14,13,13,14,13,13,14,13,13,14,13,13,14]},{"id":"SP-PKW-3304","label":"Pathum Wan retail unit","district":"Pathum Wan","lat":13.7447,"lng":100.5329,"priority":"P1","risk":91,"confidence":88,"recovery":2.9,"annualGwh":0.72,"serviceClass":"Retail LV","pattern":"Register suppression","action":"Dispatch inspection","feeder":"MEA-FDR-PW-03","transformer":"TX-PW-210","feederLoss":11.5,"transformerLoad":74,"billGap":59,"peerDelta":205,"tamper":"Missing interval windows","customerSignal":"Closing-hour profile resembles compute load","note":"Transformer loading is not extreme, which proves why meter data has to lead.","actual":[31,30,31,32,32,31,31,30,31,33,34,34,33,32,32,33,34,35,34,33,32,31,31,31],"billed":[12,12,12,13,12,12,12,12,13,13,13,13,13,12,12,13,13,13,13,13,12,12,12,12]},{"id":"SP-RAT-5077","label":"Ratchathewi hostel cluster","district":"Ratchathewi","lat":13.7565,"lng":100.5365,"priority":"P2","risk":86,"confidence":82,"recovery":1.5,"annualGwh":0.39,"serviceClass":"Hospitality LV","pattern":"Peer outlier","action":"Review then inspect","feeder":"MEA-FDR-RT-02","transformer":"TX-RT-144","feederLoss":7.6,"transformerLoad":63,"billGap":37,"peerDelta":142,"tamper":"No severe tamper event","customerSignal":"Occupancy profile does not explain overnight baseload","note":"Good candidate for revenue-protection review before dispatch.","actual":[18,18,19,20,21,22,24,25,26,25,24,23,24,25,26,25,25,24,23,22,21,20,19,18],"billed":[12,12,12,12,13,13,13,13,14,14,14,13,13,13,14,14,13,13,13,13,12,12,12,12]},{"id":"SP-NON-2291","label":"Nonthaburi mixed-use block","district":"Nonthaburi","lat":13.8621,"lng":100.5144,"priority":"P2","risk":84,"confidence":80,"recovery":1.8,"annualGwh":0.46,"serviceClass":"Mixed use LV","pattern":"Night load anomaly","action":"Review then inspect","feeder":"MEA-FDR-NB-09","transformer":"TX-NB-512","feederLoss":8.2,"transformerLoad":69,"billGap":43,"peerDelta":154,"tamper":"Two missing interval windows","customerSignal":"Night-to-day ratio inverted for tariff class","note":"Spatial peer comparison strengthens the case, but field evidence is still needed.","actual":[22,23,24,25,26,25,24,22,23,25,28,30,31,30,28,27,28,29,30,29,27,25,24,23],"billed":[14,14,15,15,15,14,14,14,15,15,15,16,16,15,15,15,15,16,16,15,15,15,14,14]},{"id":"SP-DIN-6411","label":"Din Daeng apartment service","district":"Din Daeng","lat":13.7709,"lng":100.5583,"priority":"P2","risk":82,"confidence":78,"recovery":1.7,"annualGwh":0.44,"serviceClass":"Residential bulk","pattern":"Baseload step change","action":"Review then inspect","feeder":"MEA-FDR-DD-04","transformer":"TX-DD-061","feederLoss":6.9,"transformerLoad":72,"billGap":39,"peerDelta":121,"tamper":"Meter access event","customerSignal":"Adjacent peer group stays flat","note":"Meter event and baseload step change are more useful than transformer utilization alone.","actual":[15,15,16,17,22,24,25,25,26,27,27,26,26,27,28,27,26,25,25,24,23,22,21,20],"billed":[13,13,13,13,14,14,14,14,15,15,15,15,15,15,15,15,15,14,14,14,14,14,13,13]},{"id":"SP-PNK-0198","label":"Phra Khanong shophouse","district":"Phra Khanong","lat":13.7056,"lng":100.6011,"priority":"P2","risk":79,"confidence":75,"recovery":1.3,"annualGwh":0.33,"serviceClass":"Commercial LV","pattern":"Meter event cluster","action":"Review then inspect","feeder":"MEA-FDR-PK-11","transformer":"TX-PK-450","feederLoss":5.8,"transformerLoad":67,"billGap":34,"peerDelta":109,"tamper":"Reverse energy after clean history","customerSignal":"Flat profile versus comparable shop-houses","note":"Enough to review, not enough to make transformer stress the leading argument.","actual":[16,15,16,17,18,18,19,20,20,21,22,23,22,21,21,22,23,23,22,21,20,19,18,17],"billed":[11,11,11,12,12,12,12,13,13,13,14,14,14,13,13,14,14,14,13,13,12,12,12,11]},{"id":"SP-CHT-2902","label":"Chatuchak market sub-meter","district":"Chatuchak","lat":13.7997,"lng":100.548,"priority":"P2","risk":77,"confidence":72,"recovery":1.2,"annualGwh":0.31,"serviceClass":"Retail LV","pattern":"Weekend persistence","action":"Customer contact","feeder":"MEA-FDR-CK-05","transformer":"TX-CK-902","feederLoss":5.3,"transformerLoad":61,"billGap":31,"peerDelta":98,"tamper":"Clock drift event","customerSignal":"Weekend load does not match market activity","note":"Start with customer contact and contract review before full inspection.","actual":[13,13,14,15,16,17,18,18,19,20,21,21,20,19,20,21,22,21,20,19,18,17,16,15],"billed":[10,10,10,11,11,12,12,12,13,13,13,13,13,13,13,13,14,13,13,12,12,12,11,11]},{"id":"SP-LTP-8732","label":"Lat Phrao light industrial","district":"Lat Phrao","lat":13.8036,"lng":100.607,"priority":"Watch","risk":73,"confidence":61,"recovery":0.9,"annualGwh":0.24,"serviceClass":"Light industrial","pattern":"Capacity mismatch","action":"Contract review","feeder":"MEA-FDR-LP-02","transformer":"TX-LP-117","feederLoss":4.4,"transformerLoad":58,"billGap":25,"peerDelta":74,"tamper":"No tamper event","customerSignal":"Contracted capacity may be stale","note":"This is a revenue-management case before it is a theft case.","actual":[14,14,15,16,18,20,22,23,24,25,26,26,25,24,23,23,24,24,23,22,20,18,16,15],"billed":[12,12,13,14,15,17,19,20,21,22,23,23,22,21,21,21,22,22,21,20,18,16,15,14]},{"id":"SP-SMP-6150","label":"Samut Prakan shop-house","district":"Samut Prakan","lat":13.599,"lng":100.599,"priority":"Watch","risk":72,"confidence":58,"recovery":0.9,"annualGwh":0.23,"serviceClass":"Commercial LV","pattern":"Cooling or mining ambiguity","action":"Customer review","feeder":"MEA-FDR-SP-15","transformer":"TX-SP-381","feederLoss":4,"transformerLoad":56,"billGap":24,"peerDelta":69,"tamper":"No current tamper event","customerSignal":"Evening load may be legitimate cooling","note":"Good example of false-positive control and customer fairness.","actual":[10,9,9,10,12,16,20,23,25,26,27,28,29,28,27,25,24,23,22,21,18,15,13,11],"billed":[8,8,8,9,10,13,16,18,19,20,21,22,23,22,21,20,19,18,17,16,14,12,10,9]},{"id":"SP-BKP-4307","label":"Bang Kapi mixed retail","district":"Bang Kapi","lat":13.765,"lng":100.647,"priority":"Watch","risk":69,"confidence":55,"recovery":0.8,"annualGwh":0.2,"serviceClass":"Retail LV","pattern":"Peer outlier","action":"Monitor","feeder":"MEA-FDR-BK-06","transformer":"TX-BK-667","feederLoss":3.7,"transformerLoad":52,"billGap":21,"peerDelta":61,"tamper":"Short outage sequence","customerSignal":"Weather-adjusted deviation persists","note":"Keep watchlist discipline. Do not over-send crews on weak evidence.","actual":[9,9,10,11,12,14,16,17,18,20,21,22,21,20,20,21,22,21,20,18,16,14,12,10],"billed":[8,8,9,10,11,13,15,15,16,18,19,20,19,18,18,19,20,19,18,16,15,13,11,10]},{"id":"SP-BKS-1180","label":"Bang Sue data-room tenant","district":"Bang Sue","lat":13.806,"lng":100.537,"priority":"Watch","risk":64,"confidence":48,"recovery":0.4,"annualGwh":0.1,"serviceClass":"Commercial MV","pattern":"Paid high load","action":"Capacity planning","feeder":"MEA-FDR-BS-10","transformer":"TX-BS-204","feederLoss":2.1,"transformerLoad":78,"billGap":7,"peerDelta":18,"tamper":"No tamper event","customerSignal":"High load appears correctly billed","note":"High transformer load does not equal theft. This is why customer and meter evidence lead.","actual":[34,34,35,35,36,36,37,38,38,39,40,39,39,38,38,39,40,40,39,38,37,36,35,35],"billed":[33,33,34,34,35,35,36,37,37,38,39,38,38,37,37,38,39,39,38,37,36,35,34,34]}];
+    let selectedId = cases[0].id;
+    let activeFilter = "all";
+    let map;
+    let markers = {};
+    let feederLines = [];
+
+    const priorityClass = (priority) => priority === "P1" ? "p1" : priority === "P2" ? "p2" : "watch";
+    const fmtM = (value) => "THB " + value.toFixed(1) + "M";
+    const selectedCase = () => cases.find((item) => item.id === selectedId) || cases[0];
+    const visibleCases = () => cases.filter((item) => activeFilter === "all" || item.priority === activeFilter);
+
+    function setText(id, text) {
+      const node = document.getElementById(id);
+      if (node) node.textContent = text;
+    }
+
+    function renderQueue() {
+      const queue = document.getElementById("caseQueue");
+      queue.innerHTML = "";
+      visibleCases().forEach((item) => {
+        const button = document.createElement("button");
+        button.className = "queue-item" + (item.id === selectedId ? " active" : "");
+        button.type = "button";
+        button.innerHTML = [
+          '<div class="queue-line">',
+          '<div class="queue-title"><strong>' + item.id + '</strong><small>' + item.label + '</small></div>',
+          '<span class="badge ' + priorityClass(item.priority) + '">' + item.priority + '</span>',
+          '</div>',
+          '<div class="queue-metrics">',
+          '<span><b>' + fmtM(item.recovery) + '</b>Recovery</span>',
+          '<span><b>' + item.confidence + '%</b>Confidence</span>',
+          '<span><b>' + item.billGap + '%</b>Bill gap</span>',
+          '</div>',
+          '<div class="queue-line"><small>' + item.district + '</small><small>' + item.action + '</small></div>'
+        ].join("");
+        button.addEventListener("click", () => selectCase(item.id, true));
+        queue.appendChild(button);
+      });
+    }
+
+    function renderTable() {
+      const table = document.getElementById("caseTable");
+      table.innerHTML = "";
+      cases.forEach((item) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = [
+          '<td><strong>' + item.id + '</strong><br><span style="color: var(--muted);">' + item.label + '</span></td>',
+          '<td>' + item.district + '<br><span style="color: var(--muted);">' + item.serviceClass + '</span></td>',
+          '<td class="priority-cell ' + priorityClass(item.priority) + '">' + item.priority + '</td>',
+          '<td>' + fmtM(item.recovery) + '<br><span style="color: var(--muted);">' + item.annualGwh + ' GWh annual risk</span></td>',
+          '<td>' + item.confidence + '%</td>',
+          '<td>' + item.pattern + '<br><span style="color: var(--muted);">' + item.billGap + '% bill gap, ' + item.peerDelta + '% peer delta</span></td>',
+          '<td>' + item.transformer + '<br><span style="color: var(--muted);">' + item.transformerLoad + '% load, feeder loss ' + item.feederLoss + '%</span></td>',
+          '<td>' + item.action + '</td>'
+        ].join("");
+        tr.addEventListener("click", () => selectCase(item.id, true));
+        table.appendChild(tr);
+      });
+    }
+
+    function renderFacts(item) {
+      document.getElementById("caseFacts").innerHTML = [
+        fact(fmtM(item.recovery), "Annual recovery potential"),
+        fact(item.confidence + "%", "Evidence confidence"),
+        fact(item.billGap + "%", "AMI to bill gap"),
+        fact(item.transformerLoad + "%", "Transformer load context")
+      ].join("");
+    }
+
+    function fact(value, label) {
+      return '<div class="fact"><strong>' + value + '</strong><span>' + label + '</span></div>';
+    }
+
+    function renderEvidence(item) {
+      const evidence = [
+        ["Meter evidence", item.pattern + ": " + item.tamper + "."],
+        ["Billing and customer evidence", item.billGap + "% gap between interval energy and billed register. " + item.customerSignal + "."],
+        ["Peer and spatial evidence", item.peerDelta + "% above comparable service points after class and load-shape checks."],
+        ["Feeder and transformer context", item.feeder + " shows " + item.feederLoss + "% adjusted loss. " + item.transformer + " is at " + item.transformerLoad + "% load."]
+      ];
+      document.getElementById("evidenceStack").innerHTML = evidence.map(([title, text]) =>
+        '<div class="evidence"><strong>' + title + '</strong><span>' + text + '</span></div>'
+      ).join("");
+    }
+
+    function renderLoadProfile(item) {
+      const width = 620;
+      const height = 238;
+      const left = 42;
+      const right = 18;
+      const top = 22;
+      const bottom = 38;
+      const all = item.actual.concat(item.billed);
+      const max = Math.max(...all) * 1.1;
+      const min = 0;
+      const x = (i) => left + (i / (item.actual.length - 1)) * (width - left - right);
+      const y = (v) => top + (1 - ((v - min) / (max - min))) * (height - top - bottom);
+      const line = (values) => values.map((v, i) => (i === 0 ? "M" : "L") + x(i).toFixed(1) + "," + y(v).toFixed(1)).join(" ");
+      const area = line(item.actual) + " L" + x(item.actual.length - 1).toFixed(1) + "," + y(0).toFixed(1) + " L" + x(0).toFixed(1) + "," + y(0).toFixed(1) + " Z";
+      document.getElementById("loadProfile").innerHTML = [
+        '<svg class="chart-svg" viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="AMI interval versus billed register">',
+        '<rect x="0" y="0" width="' + width + '" height="' + height + '" fill="#fbfcfe"></rect>',
+        '<path d="' + area + '" fill="rgba(29,103,198,0.10)"></path>',
+        '<path d="' + line(item.actual) + '" fill="none" stroke="#1d67c6" stroke-width="3"></path>',
+        '<path d="' + line(item.billed) + '" fill="none" stroke="#d95f4c" stroke-width="3" stroke-dasharray="6 5"></path>',
+        '<line x1="' + left + '" x2="' + (width - right) + '" y1="' + y(0).toFixed(1) + '" y2="' + y(0).toFixed(1) + '" stroke="#d9e1ea"></line>',
+        '<text x="' + left + '" y="18">AMI interval kWh</text>',
+        '<text x="' + (width - 190) + '" y="18" fill="#1d67c6">Actual interval</text>',
+        '<text x="' + (width - 100) + '" y="18" fill="#d95f4c">Billed</text>',
+        '<text x="' + left + '" y="' + (height - 12) + '">00:00</text>',
+        '<text x="' + (width / 2 - 18) + '" y="' + (height - 12) + '">12:00</text>',
+        '<text x="' + (width - 58) + '" y="' + (height - 12) + '">24:00</text>',
+        '</svg>'
+      ].join("");
+    }
+
+    function renderDistrictBars() {
+      const grouped = cases.reduce((acc, item) => {
+        acc[item.district] = (acc[item.district] || 0) + item.recovery;
+        return acc;
+      }, {});
+      const rows = Object.entries(grouped).sort((a, b) => b[1] - a[1]).slice(0, 7);
+      const max = Math.max(...rows.map(([, value]) => value));
+      const rowH = 28;
+      const width = 520;
+      const height = rows.length * rowH + 22;
+      const bars = rows.map(([name, value], i) => {
+        const barW = 255 * value / max;
+        const y = 18 + i * rowH;
+        return '<text x="14" y="' + (y + 13) + '">' + name + '</text><rect x="172" y="' + y + '" width="' + barW.toFixed(1) + '" height="15" rx="3" fill="#0f8f83"></rect><text x="' + (182 + barW).toFixed(1) + '" y="' + (y + 12) + '">' + fmtM(value) + '</text>';
+      }).join("");
+      document.getElementById("districtBars").innerHTML = '<svg class="chart-svg" viewBox="0 0 ' + width + ' ' + height + '">' + bars + '</svg>';
+    }
+
+    function renderEvidenceMix(item) {
+      setText("evidenceMixText", item.id + " balances meter, billing, peer, and network evidence before crews are dispatched.");
+      const parts = [
+        ["Meter", Math.min(98, item.risk), "#1d67c6"],
+        ["Billing", Math.min(98, item.billGap + 28), "#d95f4c"],
+        ["Peer", Math.min(98, item.peerDelta / 3), "#0f8f83"],
+        ["Network", Math.min(98, item.feederLoss * 6), "#e5a900"]
+      ];
+      const bars = parts.map(([label, value, color], i) => {
+        const y = 22 + i * 32;
+        return '<text x="16" y="' + (y + 13) + '">' + label + '</text><rect x="100" y="' + y + '" width="210" height="14" rx="3" fill="#e9eef3"></rect><rect x="100" y="' + y + '" width="' + (210 * value / 100).toFixed(1) + '" height="14" rx="3" fill="' + color + '"></rect><text x="326" y="' + (y + 12) + '">' + Math.round(value) + '</text>';
+      }).join("");
+      document.getElementById("evidenceMix").innerHTML = '<svg class="chart-svg" viewBox="0 0 380 165">' + bars + '</svg>';
+    }
+
+    function renderGraph(item) {
+      const nodes = [
+        { x: 300, y: 145, r: 46, label: item.id, color: "#1d67c6" },
+        { x: 135, y: 70, r: 34, label: "Customer", color: "#0f8f83" },
+        { x: 465, y: 70, r: 34, label: "Meter", color: "#d95f4c" },
+        { x: 120, y: 230, r: 34, label: item.district, color: "#e5a900" },
+        { x: 300, y: 278, r: 34, label: item.feeder, color: "#5b5fc7" },
+        { x: 480, y: 230, r: 34, label: item.transformer, color: "#12344d" }
+      ];
+      const lines = [[0,1],[0,2],[0,3],[0,4],[0,5],[4,5],[1,3],[2,5]].map(([a,b]) =>
+        '<line x1="' + nodes[a].x + '" y1="' + nodes[a].y + '" x2="' + nodes[b].x + '" y2="' + nodes[b].y + '" stroke="#c7d2de" stroke-width="2"></line>'
+      ).join("");
+      const circles = nodes.map((node) =>
+        '<g class="graph-node"><circle cx="' + node.x + '" cy="' + node.y + '" r="' + node.r + '" fill="' + node.color + '"></circle><text x="' + node.x + '" y="' + (node.y + 4) + '">' + node.label + '</text></g>'
+      ).join("");
+      document.getElementById("graphView").innerHTML = '<svg viewBox="0 0 600 350" role="img" aria-label="Graph context for selected case"><rect width="600" height="350" fill="#fbfcfe"></rect>' + lines + circles + '</svg>';
+    }
+
+    function selectCase(id, fromUser) {
+      selectedId = id;
+      const item = selectedCase();
+      setText("caseTitle", item.id);
+      setText("caseSubtitle", item.label + " | " + item.serviceClass + " | " + item.district);
+      setText("caseAction", item.action);
+      setText("caseNote", item.note);
+      document.getElementById("casePriority").className = "badge " + priorityClass(item.priority);
+      setText("casePriority", item.priority);
+      document.getElementById("mapBadge").className = "badge " + priorityClass(item.priority);
+      setText("mapBadge", item.priority + " selected");
+      renderFacts(item);
+      renderEvidence(item);
+      renderLoadProfile(item);
+      renderEvidenceMix(item);
+      renderGraph(item);
+      renderQueue();
+      if (map && markers[item.id]) {
+        map.setView([item.lat, item.lng], fromUser ? 13 : map.getZoom(), { animate: true });
+        markers[item.id].openPopup();
+      }
+    }
+
+    function initMap() {
+      if (!window.L) {
+        document.getElementById("map").hidden = true;
+        document.getElementById("mapFallback").hidden = false;
+        return;
+      }
+      map = L.map("map", { zoomControl: true }).setView([13.752, 100.56], 10);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 18,
+        attribution: "&copy; OpenStreetMap contributors"
+      }).addTo(map);
+
+      const districtPolygons = [
+        { name: "Nonthaburi / Pak Kret", color: "#1d67c6", points: [[13.83,100.42],[13.94,100.42],[13.96,100.59],[13.85,100.62],[13.80,100.52]] },
+        { name: "Bangkok core", color: "#0f8f83", points: [[13.65,100.46],[13.84,100.46],[13.84,100.68],[13.67,100.70],[13.62,100.58]] },
+        { name: "Samut Prakan", color: "#e5a900", points: [[13.55,100.48],[13.68,100.48],[13.70,100.66],[13.58,100.70],[13.52,100.58]] }
+      ];
+      districtPolygons.forEach((poly) => {
+        L.polygon(poly.points, { color: poly.color, weight: 1, fillColor: poly.color, fillOpacity: 0.07 }).addTo(map).bindTooltip(poly.name);
+      });
+
+      cases.forEach((item) => {
+        const cls = priorityClass(item.priority);
+        const icon = L.divIcon({ className: "", html: '<div class="pin ' + cls + '" style="width: 34px; height: 34px;">' + item.priority + '</div>', iconSize: [34,34], iconAnchor: [17,17] });
+        markers[item.id] = L.marker([item.lat, item.lng], { icon }).addTo(map);
+        markers[item.id].bindPopup('<div class="popup-title">' + item.id + '</div><div class="popup-grid"><div><b>Recovery</b>' + fmtM(item.recovery) + '</div><div><b>Confidence</b>' + item.confidence + '%</div><div><b>Bill gap</b>' + item.billGap + '%</div><div><b>Action</b>' + item.action + '</div></div>');
+        markers[item.id].on("click", () => selectCase(item.id, false));
+        const hub = [item.lat + (item.lat > 13.76 ? -0.02 : 0.025), item.lng - 0.035];
+        feederLines.push(L.polyline([hub, [item.lat, item.lng]], { color: item.priority === "P1" ? "#d95f4c" : item.priority === "P2" ? "#e5a900" : "#0f8f83", weight: item.priority === "P1" ? 3 : 2, opacity: 0.45 }).addTo(map));
+      });
+    }
+
+    function attachFilters() {
+      document.querySelectorAll(".tab").forEach((button) => {
+        button.addEventListener("click", () => {
+          activeFilter = button.dataset.filter;
+          document.querySelectorAll(".tab").forEach((node) => node.classList.remove("active"));
+          button.classList.add("active");
+          const firstVisible = visibleCases()[0];
+          if (firstVisible && !visibleCases().some((item) => item.id === selectedId)) {
+            selectedId = firstVisible.id;
+          }
+          renderQueue();
+          selectCase(selectedId, true);
+        });
+      });
+    }
+
+    function boot() {
+      attachFilters();
+      renderTable();
+      renderDistrictBars();
+      initMap();
+      selectCase(selectedId, false);
+    }
+
+    boot();
+  </script>
+</body>
+</html>
